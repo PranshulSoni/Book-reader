@@ -30,6 +30,7 @@ final class ReaderUITests: XCTestCase {
         app.launch()
         let resume = app.links.containing(NSPredicate(format: "label CONTAINS 'Continue reading'")).firstMatch
         XCTAssertTrue(resume.waitForExistence(timeout: 30), "The book was lost after a restart")
+        sleep(2) // let the opening animation finish
         attach(app, "library")
         resume.tap()
         XCTAssertTrue(slider.waitForExistence(timeout: 30))

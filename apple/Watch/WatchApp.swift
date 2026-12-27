@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 
 @main
 struct BookReaderWatchApp: App {
@@ -65,6 +66,7 @@ struct BookCard: View {
                 .foregroundStyle(Color.ivory)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
             Button(action: open) {
                 Text(entry.at == 0 ? "Start reading" : "Continue")
                     .font(.body.bold())
@@ -102,7 +104,8 @@ struct BookCard: View {
 struct CoverView: View {
     @Environment(Shelf.self) private var shelf
     let entry: Entry
-    private let height = 74.0
+    // The 40mm screen needs the room for a two-line title.
+    private let height = WKInterfaceDevice.current().screenBounds.height < 200 ? 56.0 : 74.0
 
     var body: some View {
         picture
@@ -115,7 +118,7 @@ struct CoverView: View {
                 if entry.at > 0 {
                     Ribbon()
                         .fill(Color.ribbon)
-                        .frame(width: 7, height: 14 + entry.fraction * 50)
+                        .frame(width: 7, height: 12 + entry.fraction * (height - 22))
                         .offset(x: -6, y: -3)
                 }
             }
@@ -126,7 +129,7 @@ struct CoverView: View {
         if let data = shelf.cover(entry.id), let image = UIImage(data: data) {
             Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: 72, maxHeight: height)
         } else {
-            Image("marble").resizable().scaledToFill().frame(width: 52, height: height)
+            Image("marble").resizable().scaledToFill().frame(width: height * 0.7, height: height)
                 .overlay {
                     Rectangle()
                         .fill(Color(red: 0.95, green: 0.9, blue: 0.79))

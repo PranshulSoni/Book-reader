@@ -17,7 +17,10 @@ struct ReaderView: View {
     var body: some View {
         Group {
             if let book, parts.indices.contains(part) {
-                text(book, parts[part])
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 1) // stops lines from sliding under the buttons at the top
+                    text(book, parts[part])
+                }
             } else {
                 ProgressView()
             }
@@ -25,7 +28,10 @@ struct ReaderView: View {
         .navigationTitle("\(percent)%")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Options", systemImage: "textformat.size") { showingOptions = true }
+                Button { showingOptions = true } label: {
+                    Image(systemName: "textformat.size").foregroundStyle(.black) // sits on the gold tint
+                }
+                .accessibilityLabel("Options")
             }
         }
         .sheet(isPresented: $showingOptions) { options }

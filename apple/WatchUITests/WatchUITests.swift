@@ -11,9 +11,9 @@ final class WatchUITests: XCTestCase {
         attach(app, "1-shelf")
         start.tap()
 
-        let options = app.buttons["Options"]
+        let options = app.buttons["Options"].firstMatch
         XCTAssertTrue(options.waitForExistence(timeout: 15), "The book did not open")
-        XCTAssertTrue(app.staticTexts["Reading here"].exists)
+        XCTAssertTrue(app.staticTexts["Reading here"].isHittable, "The first line is hidden")
         attach(app, "2-reading")
         app.swipeUp()
         app.swipeUp()
