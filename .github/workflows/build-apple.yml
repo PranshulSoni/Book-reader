@@ -1,0 +1,57 @@
+name: Build iPhone and Watch app
+
+on:
+  push:
+    paths: ["apple/**", "scripts/**", ".github/workflows/build-apple.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test the package checker
+        run: python3 scripts/test_check_ipa.py
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec apple/project.yml
+
+      # Unsigned on purpose: Sideloadly or WatchBridge signs it with your Apple ID.
+      - name: Build
+        run: |
+          xcodebuild build \
+            -project apple/BookReader.xcodeproj \
+            -scheme BookReader \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package
+        run: |
+          mkdir -p build/Payload
+          cp -R build/Build/Products/Release-iphoneos/BookReader.app build/Payload/
+          (cd build && zip -qry ../BookReader.ipa Payload)
+
+      - name: Check package
+        run: |
+          python3 scripts/check_ipa.py BookReader.ipa
+          watch=build/Payload/BookReader.app/Watch/BookReaderWatch.app/BookReaderWatch
+          lipo -info "$watch"
+          # Older Watches need arm64_32; newer ones reject it and need arm64.
+          lipo "$watch" -verify_arch arm64_32 arm64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BookReader-ipa
+          path: BookReader.ipa
+          if-no-files-found: error
