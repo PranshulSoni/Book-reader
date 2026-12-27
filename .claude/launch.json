@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "book-reader", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "preview", "--host", "0.0.0.0"], "port": 4173 }
+  ]
+}

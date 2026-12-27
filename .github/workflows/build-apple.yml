@@ -2,13 +2,26 @@ name: Build iPhone and Watch app
 
 on:
   push:
-    paths: ["apple/**", "scripts/**", ".github/workflows/build-apple.yml"]
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  # The same reader in Chrome's and Safari's engines.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm test
+
   build:
     runs-on: macos-26
     timeout-minutes: 30
@@ -17,6 +30,16 @@ jobs:
 
       - name: Test the package checker
         run: python3 scripts/test_check_ipa.py
+
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
+
+      - name: Build the web reader
+        run: |
+          npm ci
+          npm run build
+          mkdir -p build
+          node tests/write-epub.ts build/test.epub
 
       - name: Generate Xcode project
         run: |
@@ -55,3 +78,43 @@ jobs:
           name: BookReader-ipa
           path: BookReader.ipa
           if-no-files-found: error
+
+  # Real apps on Apple's simulators, including both Apple Watch SE 3 sizes.
+  simulate:
+    runs-on: macos-26
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { scheme: BookReader, device: iPhone 17, platform: iOS }
+          - { scheme: BookReaderWatch, device: Apple Watch SE 3 (40mm), platform: watchOS }
+          - { scheme: BookReaderWatch, device: Apple Watch SE 3 (44mm), platform: watchOS }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm }
+      - run: |
+          npm ci
+          npm run build
+          mkdir -p build
+          node tests/write-epub.ts build/test.epub
+          brew install xcodegen
+          xcodegen generate --spec apple/project.yml
+      - name: Test
+        run: |
+          xcodebuild test \
+            -project apple/BookReader.xcodeproj \
+            -scheme "${{ matrix.scheme }}" \
+            -destination "platform=${{ matrix.platform }} Simulator,name=${{ matrix.device }}" \
+            -derivedDataPath build/sim \
+            -resultBundlePath build/ui.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Collect screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/screenshots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots ${{ matrix.device }}
+          path: build/screenshots

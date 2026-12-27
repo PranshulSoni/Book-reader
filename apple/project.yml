@@ -1,19 +1,26 @@
 name: BookReader
 options:
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "17.4" # the book engine needs Safari 17.4
     watchOS: "10.0"
 settings:
   SWIFT_VERSION: "5.0"
-  MARKETING_VERSION: "0.1.0"
+  MARKETING_VERSION: "0.3.0"
   CURRENT_PROJECT_VERSION: "1"
   GENERATE_INFOPLIST_FILE: "YES"
   INFOPLIST_KEY_CFBundleDisplayName: Book Reader
+  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:
   BookReader:
     type: application
     platform: iOS
-    sources: [InstallTest.swift]
+    sources:
+      - BookReaderApp.swift
+      - Assets.xcassets
+      # The built web reader. Run `npm run build` first.
+      - path: ../dist
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: BookReaderWatch
     settings:
@@ -22,14 +29,36 @@ targets:
       TARGETED_DEVICE_FAMILY: "1"
       INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
       INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
-    scheme: {}
+    scheme:
+      testTargets: [BookReaderUITests]
+  BookReaderUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests/ReaderUITests.swift
+      - path: ../build/test.epub
+        buildPhase: resources
+    dependencies:
+      - target: BookReader
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: dev.bookreader.app.uitests
   BookReaderWatch:
     type: application
     platform: watchOS
-    sources: [InstallTest.swift]
+    sources: [Watch, Assets.xcassets]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: dev.bookreader.app.watchkitapp
       TARGETED_DEVICE_FAMILY: "4"
       SKIP_INSTALL: "YES"
       INFOPLIST_KEY_WKCompanionAppBundleIdentifier: dev.bookreader.app
       INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: "YES"
+    scheme:
+      testTargets: [BookReaderWatchUITests]
+  BookReaderWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [WatchUITests]
+    dependencies:
+      - target: BookReaderWatch
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: dev.bookreader.app.watchuitests
