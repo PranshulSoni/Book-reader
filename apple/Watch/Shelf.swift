@@ -27,7 +27,8 @@ struct Entry: Codable, Identifiable, Hashable {
     var at: Int
     var usedAt: Date
 
-    var fraction: Double { count < 2 ? 0 : Double(at) / Double(count - 1) }
+    var finished: Bool { at >= count }
+    var fraction: Double { finished ? 1 : count < 2 ? 0 : Double(at) / Double(count - 1) }
     var percent: Int { Int((fraction * 100).rounded()) }
 }
 

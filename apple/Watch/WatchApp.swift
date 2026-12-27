@@ -68,7 +68,7 @@ struct BookCard: View {
                 .minimumScaleFactor(0.8)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: open) {
-                Text(entry.at == 0 ? "Start reading" : "Continue")
+                Text(entry.finished ? "Read again" : entry.at == 0 ? "Start reading" : "Continue")
                     .font(.body.bold())
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 38)

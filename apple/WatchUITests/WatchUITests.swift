@@ -42,6 +42,17 @@ final class WatchUITests: XCTestCase {
         sleep(2)
         XCTAssertFalse(app.staticTexts["Reading here"].exists, "The book opened at the start again")
         attach(app, "6-resumed")
+
+        // Only "Finish book" sends the next visit back to the start.
+        for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+        let finish = app.buttons["Finish book"].firstMatch
+        XCTAssertTrue(finish.waitForExistence(timeout: 10), "The end of the book was not reached")
+        finish.tap()
+        let again = app.buttons["Read again"]
+        XCTAssertTrue(again.waitForExistence(timeout: 10), "The book was not marked as finished")
+        attach(app, "7-finished")
+        again.tap()
+        XCTAssertTrue(app.staticTexts["Reading here"].waitForExistence(timeout: 10), "A finished book did not start again")
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {

@@ -88,7 +88,7 @@ struct ReaderView: View {
                 .padding(.vertical, 10)
         } else {
             Button("Finish book") {
-                shelf.save(id, at: book.chunks.count - 1)
+                shelf.save(id, at: book.chunks.count) // past the last paragraph means finished
                 dismiss()
             }
             .padding(.vertical, 10)
@@ -134,7 +134,7 @@ struct ReaderView: View {
         parts = Self.split(loaded)
         let place = shelf.entries.first { $0.id == id }?.at ?? 0
         // Reopening a finished book starts it again.
-        go(to: place >= loaded.chunks.count - 1 ? 0 : place)
+        go(to: place >= loaded.chunks.count ? 0 : place)
         book = loaded
     }
 
