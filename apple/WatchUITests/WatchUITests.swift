@@ -15,10 +15,18 @@ final class WatchUITests: XCTestCase {
         XCTAssertTrue(options.waitForExistence(timeout: 15), "The book did not open")
         XCTAssertTrue(app.staticTexts["Reading here"].isHittable, "The first line is hidden")
         attach(app, "2-reading")
-        app.swipeUp()
+        // Pushing past the end of a chapter once froze the app.
+        for _ in 0..<5 { app.swipeUp(velocity: .fast) }
+        app.swipeDown()
+        for _ in 0..<3 { app.swipeUp(velocity: .fast) }
+        let next = app.buttons["Keep reading"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "The end of the chapter was not reached")
+        attach(app, "3-chapter-end")
+        next.tap()
+        XCTAssertTrue(app.staticTexts["Your own books"].waitForExistence(timeout: 10), "The next chapter did not open")
         app.swipeUp()
         sleep(2)
-        attach(app, "3-further")
+        attach(app, "3-next-chapter")
 
         options.tap()
         XCTAssertTrue(app.staticTexts["Text size"].waitForExistence(timeout: 10))
@@ -32,7 +40,7 @@ final class WatchUITests: XCTestCase {
         app.buttons["Continue"].tap()
         XCTAssertTrue(options.waitForExistence(timeout: 15))
         sleep(2)
-        XCTAssertFalse(app.staticTexts["Reading here"].isHittable, "The book opened at the start again")
+        XCTAssertFalse(app.staticTexts["Reading here"].exists, "The book opened at the start again")
         attach(app, "6-resumed")
     }
 

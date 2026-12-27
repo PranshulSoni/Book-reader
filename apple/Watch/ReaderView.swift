@@ -9,7 +9,9 @@ struct ReaderView: View {
     @State private var book: WatchBook?
     @State private var parts: [Range<Int>] = []
     @State private var part = 0
-    @State private var top: Int?
+    @State private var top = 0
+    @State private var visit = 0 // changes on every jump, to start with a fresh scroll view
+    @State private var settled = false
     @State private var showingOptions = false
 
     private var percent: Int { shelf.entries.first { $0.id == id }?.percent ?? 0 }
@@ -36,7 +38,6 @@ struct ReaderView: View {
         }
         .sheet(isPresented: $showingOptions) { options }
         .onAppear(perform: open)
-        .onChange(of: top) { if let top { shelf.save(id, at: top) } }
     }
 
     private func text(_ book: WatchBook, _ range: Range<Int>) -> some View {
@@ -52,16 +53,33 @@ struct ReaderView: View {
                             .lineSpacing(textSize * 0.14)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .id(i)
+                            // Only reports the place. A two-way scroll position froze the app at the end of a part.
+                            .onGeometryChange(for: Bool.self) { [textSize] piece in
+                                let frame = piece.frame(in: .scrollView)
+                                return frame.minY <= 10 && frame.maxY + textSize * 0.6 > 10
+                            } action: { isAtTop in
+                                if isAtTop && settled { reach(i) }
+                            }
                     }
                     ending(book)
                 }
-                .scrollTargetLayout()
                 .padding(.horizontal, 4)
             }
-            .scrollPosition(id: $top, anchor: .top)
-            .onAppear { if let top, top != range.lowerBound { scroller.scrollTo(top, anchor: .top) } }
+            .task {
+                // The first jump can land short, because pieces above are not measured yet.
+                for _ in 0..<2 where top != range.lowerBound {
+                    scroller.scrollTo(top, anchor: .top)
+                    try? await Task.sleep(for: .milliseconds(80))
+                }
+                settled = true
+            }
         }
-        .id(part) // a new part starts with a fresh scroll view
+        .id(visit)
+    }
+
+    private func reach(_ place: Int) {
+        top = place
+        shelf.save(id, at: place)
     }
 
     @ViewBuilder private func ending(_ book: WatchBook) -> some View {
@@ -86,7 +104,7 @@ struct ReaderView: View {
             }
             if let book, !book.chapters.isEmpty {
                 Section("Chapters") {
-                    let current = book.chapters.lastIndex { $0.start <= (top ?? 0) }
+                    let current = book.chapters.lastIndex { $0.start <= top }
                     ForEach(book.chapters.indices, id: \.self) { i in
                         Button {
                             showingOptions = false
@@ -121,8 +139,10 @@ struct ReaderView: View {
     }
 
     private func go(to place: Int) {
+        settled = false
         part = parts.firstIndex { $0.contains(place) } ?? 0
-        top = place
+        visit += 1
+        reach(place)
     }
 
     /// Chapters, cut further so that no single scroll view gets long enough to feel slow.
